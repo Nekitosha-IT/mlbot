@@ -110,6 +110,13 @@
         <button class="btn btn-primary btn-full" id="reset-complete" type="submit">Сохранить новый пароль</button>
       </div>
     </form>
+    <form id="owner-setup-form" class="auth-form hidden">
+      <p class="form-note">Создание первой учётной записи владельца проекта. Используй email и пароль MLGameBot, не Steam.</p>
+      <label>Email владельца<input id="owner-email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+      <label>Новый пароль MLGameBot<input id="owner-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+      <label>Ключ первичной настройки<input id="owner-setup-key" type="password" autocomplete="off" required minlength="32" maxlength="256"></label>
+      <button class="btn btn-primary btn-full" type="submit">Создать владельца</button>
+    </form>
     <div id="auth-message" class="message hidden" role="status" aria-live="polite"></div>
     <button class="text-link" type="button" id="owner-setup-open">Первичная настройка владельца</button>
     <p class="modal-foot">Никогда не вводи здесь пароль Steam, cookies или игровые токены.</p>
