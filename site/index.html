@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<meta name="description" content="MLGameBot — клиент и сообщество игроков My Lands. Разработано игроками клана Зубастики.">
+<title>MLGameBot — официальный сайт</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#home" aria-label="MLGameBot">
+    <span class="brand-mark">ML</span>
+    <span><b>MLGameBot</b><small>MY LANDS COMMUNITY</small></span>
+  </a>
+  <nav class="nav">
+    <a href="#home">Главная</a><a href="#news">Новости</a><a href="#features">Возможности</a>
+  </nav>
+  <div class="top-actions">
+    <button class="btn btn-quiet" id="login-open">Войти</button>
+    <button class="btn btn-primary" id="register-open">Регистрация</button>
+    <button class="avatar-btn hidden" id="account-open" aria-label="Личный кабинет">Кабинет</button>
+  </div>
+</header>
+
+<main>
+<section class="hero section" id="home">
+  <div class="hero-copy">
+    <div class="eyebrow"><span class="live-dot"></span> ПРОЕКТ ДЛЯ ИГРОКОВ MY LANDS</div>
+    <h1>Управляй игрой.<br><span>Не трать время зря.</span></h1>
+    <p class="lead">MLGameBot — Windows-клиент и набор инструментов для игроков My Lands. Единый аккаунт, управление профилями и развитие проекта вместе с сообществом.</p>
+    <div class="hero-actions"><a class="btn btn-primary btn-large" href="#download">Скачать MLGameBot <span>↗</span></a><button class="btn btn-outline btn-large" id="hero-register">Создать аккаунт</button></div>
+    <div class="hero-note">Разработано игроками клана <strong>Зубастики</strong></div>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+    <div class="game-panel">
+      <div class="panel-top"><span></span><span></span><span></span><small>MLGAMEBOT / CONTROL</small></div>
+      <div class="map-grid"><div class="map-tile tile-a">⌂</div><div class="map-tile tile-b">♜</div><div class="map-tile tile-c">✦</div><div class="map-tile tile-d">⚔</div><div class="map-tile tile-e">⌂</div><div class="map-tile tile-f">♜</div><div class="map-tile tile-g">✦</div><div class="map-tile tile-h">⚑</div><div class="map-tile tile-i">⌂</div></div>
+      <div class="panel-bottom"><span class="status-pill"><i></i> Система готова</span><span>v0.4.3</span></div>
+    </div>
+    <div class="floating-chip chip-top"><b>01</b><span>Единый аккаунт</span></div>
+    <div class="floating-chip chip-bottom"><b>02</b><span>Telegram-подтверждение</span></div>
+  </div>
+</section>
+
+<section class="trust-strip"><span>MY LANDS</span><i></i><span>WINDOWS CLIENT</span><i></i><span>TELEGRAM ACCOUNT</span><i></i><span>COMMUNITY PROJECT</span></section>
+
+<section class="section" id="features">
+  <div class="section-heading"><div><div class="eyebrow">ВОЗМОЖНОСТИ</div><h2>Всё важное — в одном месте</h2></div><p>Сайт и Windows-клиент используют единую учётную запись MLGameBot.</p></div>
+  <div class="feature-grid">
+    <article class="feature-card"><div class="feature-icon">▣</div><h3>Windows-клиент</h3><p>Запускай клиент My Lands, управляй игровыми профилями и настройками в одном приложении.</p></article>
+    <article class="feature-card"><div class="feature-icon">◎</div><h3>Личный кабинет</h3><p>Информация об аккаунте, статус Telegram, лицензия и параметры учётной записи.</p></article>
+    <article class="feature-card"><div class="feature-icon">✉</div><h3>Telegram-защита</h3><p>Подтверждение регистрации и восстановление доступа через одноразовые коды в Telegram.</p></article>
+  </div>
+</section>
+
+<section class="section news-section" id="news">
+  <div class="section-heading"><div><div class="eyebrow">ЛЕНТА ПРОЕКТА</div><h2>Новости и обновления</h2></div><p>Объявления, изменения клиента и важные сообщения команды.</p></div>
+  <div id="news-list" class="news-grid"><div class="skeleton"></div><div class="skeleton"></div></div>
+</section>
+
+<section class="download-section section" id="download">
+  <div><div class="eyebrow">WINDOWS CLIENT</div><h2>Попробуй MLGameBot</h2><p>Установщик Windows-клиента и список изменений доступны на GitHub Releases.</p></div>
+  <a class="btn btn-primary btn-large" href="https://github.com/Nekitosha-IT/mlbot-zubastiki/releases/latest" target="_blank" rel="noreferrer">Открыть загрузки ↗</a>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="footer-brand"><span class="brand-mark">ML</span><div><b>MLGameBot</b><small>Разработано игроками клана Зубастики</small></div></div>
+  <div class="footer-links"><a href="#news">Новости</a><a href="https://t.me/NekitoshaMLGameBot_bot" target="_blank" rel="noreferrer">Telegram-бот</a><a href="https://github.com/Nekitosha-IT/mlbot-zubastiki" target="_blank" rel="noreferrer">GitHub</a><a href="./password-reset/">Восстановление пароля</a></div>
+  <small>© 2026 MLGameBot Community Project</small>
+</footer>
+
+<div class="modal-backdrop hidden" id="auth-modal">
+  <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <button class="modal-close" id="modal-close" aria-label="Закрыть">×</button>
+    <div class="eyebrow">MLGAMEBOT ACCOUNT</div>
+    <h2 id="auth-title">Вход в аккаунт</h2>
+    <div class="auth-switch"><button class="active" data-mode="login">Вход</button><button data-mode="register">Регистрация</button><button data-mode="reset">Восстановление</button></div>
+
+    <form id="login-form" class="auth-form">
+      <label>Email<input id="login-email" type="email" autocomplete="username" required placeholder="name@example.com"></label>
+      <label>Пароль<input id="login-password" type="password" autocomplete="current-password" required minlength="8"></label>
+      <button class="btn btn-primary btn-full" type="submit">Войти</button>
+    </form>
+
+    <form id="register-form" class="auth-form hidden">
+      <label>Email<input id="reg-email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
+      <label>Логин<input id="reg-username" type="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" autocomplete="username" placeholder="mylogin"></label>
+      <label>Пароль<input id="reg-password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+      <label>Повтор пароля<input id="reg-confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="128"></label>
+      <button class="btn btn-primary btn-full" id="reg-send" type="button">Продолжить через Telegram</button>
+      <div class="code-stage hidden" id="reg-code-stage">
+        <p class="form-note">Открой Telegram, нажми Start в боте и введи полученный код.</p>
+        <a class="telegram-link" id="reg-telegram-link" href="https://t.me/NekitoshaMLGameBot_bot" target="_blank" rel="noreferrer">Открыть @NekitoshaMLGameBot_bot ↗</a>
+        <label>Код из Telegram<input id="reg-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="6 цифр"></label>
+        <button class="btn btn-primary btn-full" id="reg-complete" type="submit">Подтвердить и создать аккаунт</button>
+      </div>
+    </form>
+
+    <form id="reset-form" class="auth-form hidden">
+      <label>Email<input id="reset-email" type="email" required autocomplete="email" placeholder="name@example.com"></label>
+      <button class="btn btn-primary btn-full" id="reset-send" type="button">Получить код в Telegram</button>
+      <div class="code-stage hidden" id="reset-code-stage">
+        <label>Код из Telegram<input id="reset-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6 цифр"></label>
+        <label>Новый пароль<input id="reset-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+        <label>Повтор пароля<input id="reset-confirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></label>
+        <button class="btn btn-primary btn-full" id="reset-complete" type="submit">Сохранить новый пароль</button>
+      </div>
+    </form>
+    <div id="auth-message" class="message hidden" role="status" aria-live="polite"></div>
+    <p class="modal-foot">Никогда не вводи здесь пароль Steam, cookies или игровые токены.</p>
+  </section>
+</div>
+
+<div class="modal-backdrop hidden" id="account-modal">
+  <section class="modal-card account-card" role="dialog" aria-modal="true" aria-labelledby="account-title">
+    <button class="modal-close" id="account-close" aria-label="Закрыть">×</button>
+    <div class="eyebrow">PERSONAL AREA</div><h2 id="account-title">Личный кабинет</h2>
+    <div id="account-content"><div class="skeleton"></div></div>
+    <div id="admin-area" class="hidden">
+      <div class="admin-divider"></div><div class="eyebrow">ADMINISTRATION</div><h3>Управление сайтом</h3>
+      <form id="news-form" class="auth-form">
+        <label>Заголовок новости<input id="news-title" maxlength="120" required></label>
+        <label>Текст новости<textarea id="news-body" maxlength="5000" rows="4" required></textarea></label>
+        <label class="check-label"><input id="news-published" type="checkbox" checked> Опубликовать сразу</label>
+        <button class="btn btn-primary btn-full" type="submit">Добавить новость</button>
+      </form>
+      <div id="admin-news" class="admin-news"></div>
+      <div class="admin-users"><h3>Пользователи</h3><div id="admin-stats"></div><div id="admin-user-list"></div></div>
+    </div>
+    <div class="account-actions"><button class="btn btn-outline" id="account-logout">Выйти</button></div>
+  </section>
+</div>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
