@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#111827">
+  <title>Смена пароля — MLGameBot</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0,#23375c 0,#111827 58%);color:#eef4ff;font:16px/1.5 Inter,Segoe UI,Arial,sans-serif}
+    main{width:min(100%,440px);padding:34px;border:1px solid #34445f;border-radius:22px;background:rgba(22,32,49,.96);box-shadow:0 24px 80px #0008}
+    .brand{text-align:center;font-size:13px;letter-spacing:.2em;font-weight:800;color:#91b7ff}
+    .brand span{display:block;margin-top:3px;font-size:10px;letter-spacing:.32em;color:#91a3bd}
+    h1{margin:30px 0 8px;text-align:center;font-size:27px;line-height:1.2}
+    .intro{text-align:center;color:#aebbd0;margin:0 0 26px}
+    label{display:block;margin:17px 0 7px;font-weight:650;font-size:14px}
+    input{width:100%;padding:14px 15px;border:1px solid #40516d;border-radius:11px;background:#101827;color:#fff;font:inherit;outline:none}
+    input:focus{border-color:#78a6ff;box-shadow:0 0 0 3px #4778db33}
+    button{width:100%;margin-top:24px;padding:14px;border:0;border-radius:11px;background:linear-gradient(135deg,#3978e5,#5a8ff0);color:#fff;font:700 15px inherit;cursor:pointer}
+    button:disabled{opacity:.55;cursor:wait}
+    .notice{margin-top:18px;padding:13px 14px;border-radius:11px;background:#203b32;color:#b9f2d4;font-size:14px;overflow-wrap:anywhere}
+    .notice.error{background:#43282e;color:#ffd0d3}
+    .hint{margin:18px 0 0;text-align:center;color:#7f91ad;font-size:12px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+<main>
+  <div class="brand">NEKITOSHA<span>MLGAMEBOT</span></div>
+  <h1 id="title">Смена пароля</h1>
+  <p class="intro" id="intro">Проверяем ссылку из письма…</p>
+  <form id="form" hidden>
+    <label for="password">Новый пароль</label>
+    <input id="password" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Не менее 8 символов" required>
+    <label for="confirm">Повторите новый пароль</label>
+    <input id="confirm" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Введите пароль ещё раз" required>
+    <button id="save" type="submit">Сохранить новый пароль</button>
+  </form>
+  <div id="notice" class="notice" hidden role="status" aria-live="polite"></div>
+  <p class="hint">После смены пароля вернитесь в приложение MLGameBot и войдите снова.</p>
+</main>
+<script type="module">
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
+const SUPABASE_URL = "https://xrzincfczvqkntuanzjy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_05Xn88nPwm7XAudRpT8u2Q_60A5Hk8F";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, flowType: "implicit" }
+});
+const $ = id => document.getElementById(id);
+function showNotice(text, isError = false) {
+  const node = $("notice");
+  node.textContent = text;
+  node.classList.toggle("error", isError);
+  node.hidden = false;
+}
+function clearSensitiveUrl() {
+  history.replaceState(null, "", location.pathname + location.search);
+}
+async function initialize() {
+  const hash = new URLSearchParams(location.hash.replace(/^#/, ""));
+  const query = new URLSearchParams(location.search);
+  const errorText = hash.get("error_description") || query.get("error_description");
+  if (errorText) {
+    $("intro").textContent = "Не удалось подтвердить ссылку.";
+    showNotice(errorText.replace(/\+/g, " "), true);
+    return;
+  }
+  const type = hash.get("type") || query.get("type") || "";
+  let sessionReady = false;
+  if (hash.get("access_token") && hash.get("refresh_token")) {
+    const { error } = await supabase.auth.setSession({
+      access_token: hash.get("access_token"),
+      refresh_token: hash.get("refresh_token")
+    });
+    if (error) throw error;
+    sessionReady = true;
+  } else if (query.get("code")) {
+    const { error } = await supabase.auth.exchangeCodeForSession(query.get("code"));
+    if (error) throw error;
+    sessionReady = true;
+  }
+  if (type === "recovery" || type === "password_recovery") {
+    if (!sessionReady) throw new Error("Ссылка для смены пароля неполная или уже использована. Запросите новое письмо в MLGameBot.");
+    clearSensitiveUrl();
+    $("intro").textContent = "Придумайте новый пароль для своего аккаунта.";
+    $("form").hidden = false;
+    return;
+  }
+  if (["signup", "email", "invite"].includes(type) && sessionReady) {
+    clearSensitiveUrl();
+    $("intro").textContent = "Электронная почта подтверждена.";
+    showNotice("Почта успешно подтверждена. Теперь можно вернуться в MLGameBot и войти.");
+    return;
+  }
+  throw new Error("Эта ссылка не предназначена для смены пароля или срок её действия истёк. Запросите новое письмо восстановления в MLGameBot.");
+}
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const password = $("password").value;
+  const confirmation = $("confirm").value;
+  if (password.length < 8 || password.length > 128) {
+    showNotice("Пароль должен содержать от 8 до 128 символов.", true);
+    return;
+  }
+  if (password !== confirmation) {
+    showNotice("Пароли не совпадают. Проверьте оба поля.", true);
+    return;
+  }
+  $("save").disabled = true;
+  $("save").textContent = "Сохраняем…";
+  try {
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) throw error;
+    $("form").hidden = true;
+    $("intro").textContent = "Пароль успешно изменён.";
+    showNotice("Готово! Новый пароль сохранён. Теперь вернитесь в MLGameBot и войдите с ним.");
+    clearSensitiveUrl();
+  } catch (error) {
+    showNotice(error.message || "Не удалось изменить пароль. Запросите новое письмо и попробуйте ещё раз.", true);
+  } finally {
+    $("save").disabled = false;
+    $("save").textContent = "Сохранить новый пароль";
+  }
+});
+initialize().catch(error => {
+  $("intro").textContent = "Не удалось открыть ссылку восстановления.";
+  showNotice(error.message || "Неизвестная ошибка. Запросите новое письмо в MLGameBot.", true);
+});
+</script>
+</body>
+</html>
