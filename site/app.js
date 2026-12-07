@@ -219,9 +219,9 @@ $("license-form").onsubmit=async ev=>{
  try{
   const r=await callAdmin("generate_licenses",{quantity:Number($("license-quantity").value),days:Number($("license-days").value),activationLimit:Number($("license-devices").value)});
   const keys=(r.generated||[]).map(x=>x.key);
-  $("license-generated").innerHTML='<b>Создано токенов: '+keys.length+'</b><pre>'+keys.map(escapeHtml).join("\\n")+'</pre><button type="button" class="btn btn-outline" id="copy-generated-licenses">Копировать все</button>';
+  $("license-generated").innerHTML='<b>Создано токенов: '+keys.length+'</b><pre>'+keys.map(escapeHtml).join("\n")+'</pre><button type="button" class="btn btn-outline" id="copy-generated-licenses">Копировать все</button>';
   $("license-generated").classList.remove("hidden");
-  $("copy-generated-licenses").onclick=async()=>{await navigator.clipboard.writeText(keys.join("\\n"));alert("Токены скопированы.")};
+  $("copy-generated-licenses").onclick=async()=>{await navigator.clipboard.writeText(keys.join("\n"));alert("Токены скопированы.")};
   await refreshAdminLicenses();
  }catch(err){alert(err.message)}finally{b.disabled=false}
 };
