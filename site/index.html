@@ -138,6 +138,13 @@
       </form>
       <div id="admin-news" class="admin-news"></div>
       <div class="admin-users"><h3>Пользователи</h3><div id="admin-stats"></div><div id="admin-user-list"></div></div>
+      <div class="admin-divider"></div><section class="admin-tools"><h3>Генерация лицензионных токенов</h3>
+      <form id="license-form" class="auth-form">
+      <label>Количество токенов<input id="license-quantity" type="number" min="1" max="100" value="1" required></label>
+      <label>Срок действия, дней<input id="license-days" type="number" min="1" max="3650" value="30" required></label>
+      <label>Устройств на один токен<input id="license-devices" type="number" min="1" max="10" value="1" required></label>
+      <button class="btn btn-primary btn-full" type="submit">Сгенерировать токены</button></form>
+      <div id="license-generated" class="license-generated hidden"></div><h3>Выданные лицензии</h3><div id="admin-license-list"></div></section>
     </div>
     <div class="account-actions"><button class="btn btn-outline" id="account-logout">Выйти</button></div>
   </section>
