@@ -184,7 +184,27 @@ async function openAccount() {
       info("Telegram",profile.telegramLinked ? "Привязан"+(profile.telegramUsername ? " (@"+escapeHtml(profile.telegramUsername)+")":"") : "Не привязан")+
       info("Роль",profile.role === "owner" ? "Владелец":"Пользователь")+
       info("Дата регистрации",new Date(profile.created_at).toLocaleDateString("ru-RU"))+
-      '</div>'+licenseView+activationPanel+'<div class="account-actions"><button class="btn btn-outline" id="link-telegram">Привязать Telegram</button></div>';
+      '</div>'+licenseView+activationPanel+'<div class="account-actions"><button class="btn btn-outline" id="link-telegram">Привязать Telegram</button>'+(profile.role === "owner" ? "" : '<button class="btn btn-danger" id="delete-my-account">Удалить мой аккаунт</button>')+'</div>';
+    const deleteMyAccount = $("delete-my-account");
+    if (deleteMyAccount) deleteMyAccount.onclick = async () => {
+      const email = prompt("Удаление необратимо. Чтобы продолжить, введи email своего аккаунта: " + profile.email);
+      if (email === null) return;
+      if (email.trim().toLowerCase() !== String(profile.email).toLowerCase()) {
+        alert("Email не совпадает. Аккаунт не удалён.");
+        return;
+      }
+      if (!confirm("Окончательно удалить аккаунт MLGameBot, лицензионную привязку и связанные данные? Это действие нельзя отменить.")) return;
+      deleteMyAccount.disabled = true;
+      try {
+        const result = await callApi("deleteMyAccount", { confirmation: "DELETE_ACCOUNT", email }, true);
+        await supabase.auth.signOut();
+        session = null; profile = null; updateHeader(); closeModals();
+        alert(result.message || "Аккаунт удалён.");
+      } catch (err) {
+        alert(err.message);
+        deleteMyAccount.disabled = false;
+      }
+    };
     $("link-telegram").onclick = async () => {
       try {
         const r=await callApi("createLink",{},true);
