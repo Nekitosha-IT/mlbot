@@ -186,11 +186,14 @@ async function loadAdmin() {
   ]);
   $("admin-stats").innerHTML='<div class="stats-line">Всего пользователей: '+stats.stats.users+' · Активных: '+stats.stats.active_users+' · Заблокированных: '+stats.stats.blocked_users+'</div>';
   adminUsers=users.users||[];
-  $("admin-user-list").innerHTML=adminUsers.map(u=>'<div class="admin-user"><span>'+escapeHtml(u.username)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.status)+'</span>'+(u.role==="owner"?"":'<button class="btn btn-outline" data-user-id="'+u.id+'" data-status="'+(u.status==="blocked"?"active":"blocked")+'">'+(u.status==="blocked"?"Разблокировать":"Блокировать")+'</button>')+'</div>').join("");
-  $("admin-user-list").querySelectorAll("[data-user-id]").forEach(b=>b.onclick=async()=>{
-    try{await callAdmin("set_user_status",{userId:b.dataset.userId,status:b.dataset.status});await loadAdmin()}catch(e){alert(e.message)}
+  $("admin-user-list").innerHTML=adminUsers.map(u=>'<div class="admin-user"><span>'+escapeHtml(u.username)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.status)+'</span>'+(u.role==="owner"?"":'<span class="admin-user-actions"><button class="btn btn-outline" data-user-id="'+u.id+'" data-status="'+(u.status==="blocked"?"active":"blocked")+'">'+(u.status==="blocked"?"Разблокировать":"Блокировать")+'</button><button class="btn btn-danger" data-delete-user="'+u.id+'" data-username="'+escapeHtml(u.username)+'">Удалить</button></span>')+'</div>').join("");
+  $("admin-user-list").querySelectorAll("[data-user-id]").forEach(b=>b.onclick=async()=>{try{await callAdmin("set_user_status",{userId:b.dataset.userId,status:b.dataset.status});await loadAdmin()}catch(e){alert(e.message)}});
+  $("admin-user-list").querySelectorAll("[data-delete-user]").forEach(b=>b.onclick=async()=>{
+    if(prompt('Для окончательного удаления аккаунта '+b.dataset.username+' введи DELETE')!=="DELETE")return;
+    try{await callAdmin("delete_user",{userId:b.dataset.deleteUser,confirmation:"DELETE"});await loadAdmin();alert("Аккаунт удалён.")}catch(e){alert(e.message)}
   });
   await refreshAdminNews();
+  await refreshAdminLicenses();
 }
 async function callAdmin(action,payload={}) {
   if(!session?.access_token) throw new Error("Сессия администратора отсутствует.");
@@ -210,6 +213,24 @@ async function refreshAdminNews() {
     await callApi("deleteNews",{id:b.dataset.deleteNews},true); await refreshAdminNews();
   });
 }
+
+$("license-form").onsubmit=async ev=>{
+ ev.preventDefault();const b=ev.submitter;b.disabled=true;$("license-generated").classList.add("hidden");
+ try{
+  const r=await callAdmin("generate_licenses",{quantity:Number($("license-quantity").value),days:Number($("license-days").value),activationLimit:Number($("license-devices").value)});
+  const keys=(r.generated||[]).map(x=>x.key);
+  $("license-generated").innerHTML='<b>Создано токенов: '+keys.length+'</b><pre>'+keys.map(escapeHtml).join("\\n")+'</pre><button type="button" class="btn btn-outline" id="copy-generated-licenses">Копировать все</button>';
+  $("license-generated").classList.remove("hidden");
+  $("copy-generated-licenses").onclick=async()=>{await navigator.clipboard.writeText(keys.join("\\n"));alert("Токены скопированы.")};
+  await refreshAdminLicenses();
+ }catch(err){alert(err.message)}finally{b.disabled=false}
+};
+async function refreshAdminLicenses(){
+ const r=await callAdmin("licenses");const items=r.licenses||[];
+ $("admin-license-list").innerHTML=items.length?items.map(x=>'<div class="admin-license"><span><b>••••-'+escapeHtml(x.key_hint)+'</b> · '+escapeHtml(x.status)+' · '+Number(x.duration_days)+' дн. · '+escapeHtml(x.username||"Не активирован")+'</span>'+(x.status==="revoked"?"":'<button class="btn btn-outline" data-revoke-license="'+x.id+'">Отозвать</button>')+'</div>').join(""):'<p class="form-note">Лицензий пока нет.</p>';
+ $("admin-license-list").querySelectorAll("[data-revoke-license]").forEach(b=>b.onclick=async()=>{if(!confirm("Отозвать этот лицензионный токен?"))return;try{await callAdmin("revoke_license",{licenseId:b.dataset.revokeLicense});await refreshAdminLicenses()}catch(e){alert(e.message)}});
+}
+
 $("news-form").onsubmit=async e=>{
   e.preventDefault();
   try{
