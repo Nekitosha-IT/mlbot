@@ -175,12 +175,16 @@ async function openAccount() {
         licenseView='<div class="account-info">'+info("Лицензия","Не активна")+(lic?.status==="expired"?info("Причина","Срок действия истёк"):lic?.status==="revoked"?info("Причина","Отозвана администратором"):"")+'</div>';
       }
     }catch{licenseView='<div class="account-info">'+info("Лицензия","Не удалось проверить")+'</div>';}
+    const canActivate = profile.role !== "owner" && !licenseView.includes("Активна");
+    const activationPanel = canActivate
+      ? '<form id="site-license-activate" class="auth-form license-activation"><h3>Активация лицензии</h3><p class="form-note">Введи лицензионный ключ, который выдал администратор. После активации можно будет войти в Windows-программу.</p><label>Лицензионный ключ<input id="site-license-key" type="text" autocomplete="off" maxlength="64" required placeholder="XXXX-XXXX-XXXX-..."></label><button class="btn btn-primary btn-full" id="site-license-submit" type="submit">Активировать лицензию</button><div id="site-license-message" class="message hidden" role="status" aria-live="polite"></div></form>'
+      : "";
     $("account-content").innerHTML = '<div class="account-info">'+
       info("Email",profile.email)+info("Логин",profile.username)+info("Статус",profile.status === "active" ? "Активен":"Заблокирован")+
       info("Telegram",profile.telegramLinked ? "Привязан"+(profile.telegramUsername ? " (@"+escapeHtml(profile.telegramUsername)+")":"") : "Не привязан")+
       info("Роль",profile.role === "owner" ? "Владелец":"Пользователь")+
       info("Дата регистрации",new Date(profile.created_at).toLocaleDateString("ru-RU"))+
-      '</div>'+licenseView+'<div class="account-actions"><button class="btn btn-outline" id="link-telegram">Привязать Telegram</button></div>';
+      '</div>'+licenseView+activationPanel+'<div class="account-actions"><button class="btn btn-outline" id="link-telegram">Привязать Telegram</button></div>';
     $("link-telegram").onclick = async () => {
       try {
         const r=await callApi("createLink",{},true);
@@ -188,6 +192,24 @@ async function openAccount() {
         $("link-telegram").textContent="Открой Telegram и нажми Start";
       } catch(err) { alert(err.message); }
     };
+    if (canActivate) {
+      $("site-license-activate").onsubmit = async e => {
+        e.preventDefault();
+        const button=$("site-license-submit"), key=$("site-license-key").value.trim(), notice=$("site-license-message");
+        button.disabled=true; notice.classList.add("hidden");
+        try {
+          const response=await fetch(SUPABASE_URL+"/functions/v1/license-api",{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},body:JSON.stringify({action:"activate",key})});
+          const result=await response.json().catch(()=>({}));
+          if(!response.ok||result.ok===false)throw new Error(result.error||"Не удалось активировать лицензию.");
+          notice.textContent="Лицензия успешно активирована. Теперь можно войти в Windows-программу.";
+          notice.classList.remove("hidden","error");
+          $("site-license-key").value="";
+          await openAccount();
+        } catch(err) {
+          notice.textContent=err.message;notice.classList.remove("hidden");notice.classList.add("error");
+        } finally {button.disabled=false;}
+      };
+    }
     if (profile.role === "owner") await loadAdmin();
   } catch(err) {
     $("account-content").textContent = err.message;
