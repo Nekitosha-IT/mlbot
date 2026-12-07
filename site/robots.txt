@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://nekitosha-it.github.io/mlbot/sitemap.xml
