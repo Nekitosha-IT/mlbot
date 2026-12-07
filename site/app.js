@@ -28,9 +28,9 @@ function openAuth(mode = "login") {
   setMode(mode);
 }
 function setMode(mode) {
-  for (const [name,id] of [["login","login-form"],["register","register-form"],["reset","reset-form"]]) $(id).classList.toggle("hidden",name !== mode);
+  for (const [name,id] of [["login","login-form"],["register","register-form"],["reset","reset-form"],["ownerSetup","owner-setup-form"]]) $(id).classList.toggle("hidden",name !== mode);
   document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
-  $("auth-title").textContent = ({login:"Вход в аккаунт",register:"Регистрация MLGameBot",reset:"Восстановление доступа"})[mode];
+  $("auth-title").textContent = ({login:"Вход в аккаунт",register:"Регистрация MLGameBot",reset:"Восстановление доступа",ownerSetup:"Первичная настройка владельца"})[mode];
   $("auth-message").classList.add("hidden");
 }
 function closeModals() {
@@ -42,6 +42,8 @@ $("register-open").onclick = () => openAuth("register");
 $("hero-register").onclick = () => openAuth("register");
 $("account-open").onclick = openAccount;
 $("modal-close").onclick = () => $("auth-modal").classList.add("hidden");
+$("owner-setup-open").onclick=()=>setMode("ownerSetup");
+
 $("account-close").onclick = () => $("account-modal").classList.add("hidden");
 $("auth-modal").onclick = e => { if (e.target === $("auth-modal")) $("auth-modal").classList.add("hidden"); };
 $("account-modal").onclick = e => { if (e.target === $("account-modal")) $("account-modal").classList.add("hidden"); };
@@ -82,8 +84,7 @@ $("reg-send").onclick = async () => {
     $("reg-telegram-link").href = result.telegramUrl;
     $("reg-telegram-link").textContent = "Открыть Telegram и нажать Start ↗";
     $("reg-code-stage").classList.remove("hidden");
-    window.open(result.telegramUrl,"_blank","noopener");
-    message("Открылся Telegram. Нажми Start у бота, получи код и введи его здесь.");
+    message("Теперь нажми ссылку «Открыть Telegram», затем Start у бота. Вернись сюда и введи код.");
   } catch(err) { message(err.message,true); }
   finally { b.disabled = false; }
 };
@@ -215,6 +216,28 @@ $("news-form").onsubmit=async e=>{
     await callApi("saveNews",{title:$("news-title").value.trim(),body:$("news-body").value.trim(),published:$("news-published").checked},true);
     $("news-title").value="";$("news-body").value="";await refreshAdminNews();alert("Новость сохранена.");
   }catch(err){alert(err.message)}
+};
+
+$("owner-setup-form").onsubmit = async e => {
+  e.preventDefault();
+  const b=e.submitter; b.disabled=true;
+  try {
+    const email=$("owner-email").value.trim().toLowerCase();
+    const password=$("owner-password").value;
+    await callApi("bootstrapOwner",{
+      email,
+      setupKey:$("owner-setup-key").value,
+      password
+    });
+    const {data,error}=await supabase.auth.signInWithPassword({email,password});
+    if(error) throw error;
+    session=data.session;
+    await loadSession();
+    $("auth-modal").classList.add("hidden");
+    await openAccount();
+    $("owner-setup-key").value="";
+  } catch(err) { message(err.message,true); }
+  finally { b.disabled=false; }
 };
 $("account-logout").onclick=async()=>{
   await supabase.auth.signOut();session=null;profile=null;updateHeader();$("account-modal").classList.add("hidden");
