@@ -78,7 +78,7 @@
     <button class="modal-close" id="modal-close" aria-label="Закрыть">×</button>
     <div class="eyebrow">MLGAMEBOT ACCOUNT</div>
     <h2 id="auth-title">Вход в аккаунт</h2>
-    <div class="auth-switch"><button class="active" data-mode="login">Вход</button><button data-mode="register">Регистрация</button><button data-mode="reset">Восстановление</button></div>
+    <div class="auth-switch"><button class="active" data-mode="login">Вход</button><button data-mode="register">Регистрация</button><button data-mode="reset">Восстановление</button><button data-mode="ownerSetup">Администратор</button></div>
 
     <form id="login-form" class="auth-form">
       <label>Email<input id="login-email" type="email" autocomplete="username" required placeholder="name@example.com"></label>
@@ -111,6 +111,7 @@
       </div>
     </form>
     <div id="auth-message" class="message hidden" role="status" aria-live="polite"></div>
+    <button class="text-link" type="button" id="owner-setup-open">Первичная настройка владельца</button>
     <p class="modal-foot">Никогда не вводи здесь пароль Steam, cookies или игровые токены.</p>
   </section>
 </div>
