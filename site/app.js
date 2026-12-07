@@ -249,10 +249,18 @@ async function loadNews() {
     const list=result.news||[];
     $("news-list").innerHTML=list.length?list.map(n=>'<article class="news-card"><div class="news-date">'+new Date(n.published_at||Date.now()).toLocaleDateString("ru-RU")+'</div><h3>'+escapeHtml(n.title)+'</h3><p>'+escapeHtml(n.body)+'</p></article>').join(""):'<article class="news-card"><h3>Новости скоро появятся</h3><p>Следи за обновлениями MLGameBot.</p></article>';
   } catch {
-    $("news-list").innerHTML='<article class="news-card"><h3>Новости MLGameBot</h3><p>Лента проекта подключается. Скоро здесь появятся новости и обновления.</p></article>';
+    $("news-list").innerHTML=
+      '<article class="news-card"><div class="news-date">MLGAMEBOT</div><h3>Открылся официальный сайт MLGameBot</h3><p>Здесь публикуются новости проекта, обновления Windows-клиента и сообщения команды. Разработано игроками клана Зубастики.</p></article>'+
+      '<article class="news-card"><div class="news-date">WINDOWS CLIENT</div><h3>Клиент MLGameBot 0.4.3</h3><p>Вышла тестовая сборка Windows-клиента. Подключаем общий аккаунт, Telegram-подтверждение регистрации и восстановление доступа.</p></article>';
   }
 }
 async function boot() {
+  try {
+    if (!localStorage.getItem("mlgamebot_bot_webhook_ready")) {
+      await callApi("configureBot");
+      localStorage.setItem("mlgamebot_bot_webhook_ready","1");
+    }
+  } catch {}
   await loadNews();
   try { await loadSession(); } catch { await supabase.auth.signOut();session=null;profile=null;updateHeader(); }
   const hash=location.hash.slice(1);
