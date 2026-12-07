@@ -9,6 +9,13 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
 const $ = id => document.getElementById(id);
 let session = null, profile = null, adminUsers = [];
 
+async function callLicenseApi() {
+  if (!session?.access_token) throw new Error("Сессия отсутствует.");
+  const response = await fetch(SUPABASE_URL + "/functions/v1/license-api", {method:"GET",headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token}});
+  const result=await response.json().catch(()=>({}));
+  if(!response.ok||result.ok===false)throw new Error(result.error||"Не удалось проверить лицензию.");
+  return result;
+}
 async function callApi(action, payload = {}, auth = false) {
   const headers = { "Content-Type": "application/json", "apikey": SUPABASE_KEY };
   if (auth && session?.access_token) headers.Authorization = "Bearer " + session.access_token;
@@ -159,12 +166,21 @@ async function openAccount() {
   try {
     await loadSession();
     if (!profile) throw new Error("Войдите в аккаунт.");
+    let licenseView='<div class="account-info">'+info("Лицензия","Не активна")+'</div>';
+    try{
+      const licenseData=await callLicenseApi(),lic=licenseData.license;
+      if(lic&&lic.status==="active"&&licenseData.remainingDays>0){
+        licenseView='<div class="account-info">'+info("Лицензия","Активна")+info("Осталось дней",String(licenseData.remainingDays))+info("Действует до",new Date(lic.expires_at).toLocaleDateString("ru-RU"))+'</div>';
+      }else{
+        licenseView='<div class="account-info">'+info("Лицензия","Не активна")+(lic?.status==="expired"?info("Причина","Срок действия истёк"):lic?.status==="revoked"?info("Причина","Отозвана администратором"):"")+'</div>';
+      }
+    }catch{licenseView='<div class="account-info">'+info("Лицензия","Не удалось проверить")+'</div>';}
     $("account-content").innerHTML = '<div class="account-info">'+
       info("Email",profile.email)+info("Логин",profile.username)+info("Статус",profile.status === "active" ? "Активен":"Заблокирован")+
       info("Telegram",profile.telegramLinked ? "Привязан"+(profile.telegramUsername ? " (@"+escapeHtml(profile.telegramUsername)+")":"") : "Не привязан")+
       info("Роль",profile.role === "owner" ? "Владелец":"Пользователь")+
       info("Дата регистрации",new Date(profile.created_at).toLocaleDateString("ru-RU"))+
-      '</div><div class="account-actions"><button class="btn btn-outline" id="link-telegram">Привязать Telegram</button></div>';
+      '</div>'+licenseView+'<div class="account-actions"><button class="btn btn-outline" id="link-telegram">Привязать Telegram</button></div>';
     $("link-telegram").onclick = async () => {
       try {
         const r=await callApi("createLink",{},true);
@@ -186,7 +202,16 @@ async function loadAdmin() {
   ]);
   $("admin-stats").innerHTML='<div class="stats-line">Всего пользователей: '+stats.stats.users+' · Активных: '+stats.stats.active_users+' · Заблокированных: '+stats.stats.blocked_users+'</div>';
   adminUsers=users.users||[];
-  $("admin-user-list").innerHTML=adminUsers.map(u=>'<div class="admin-user"><span>'+escapeHtml(u.username)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.status)+'</span>'+(u.role==="owner"?"":'<span class="admin-user-actions"><button class="btn btn-outline" data-user-id="'+u.id+'" data-status="'+(u.status==="blocked"?"active":"blocked")+'">'+(u.status==="blocked"?"Разблокировать":"Блокировать")+'</button><button class="btn btn-danger" data-delete-user="'+u.id+'" data-username="'+escapeHtml(u.username)+'">Удалить</button></span>')+'</div>').join("");
+  $("admin-user-list").innerHTML=adminUsers.map(u=>{
+    const lic=u.license,active=lic&&lic.status==="active"&&lic.expires_at&&new Date(lic.expires_at).getTime()>Date.now();
+    const licenseText=active?"Лицензия активна до "+new Date(lic.expires_at).toLocaleDateString("ru-RU"):"Лицензия не активна";
+    return '<div class="admin-user"><span>'+escapeHtml(u.username)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.status)+'<br><small>'+licenseText+'</small></span>'+(u.role==="owner"?"":'<span class="admin-user-actions"><button class="btn btn-outline" data-grant-days="'+u.id+'" data-username="'+escapeHtml(u.username)+'">Добавить дни</button><button class="btn btn-outline" data-user-id="'+u.id+'" data-status="'+(u.status==="blocked"?"active":"blocked")+'">'+(u.status==="blocked"?"Разблокировать":"Блокировать")+'</button><button class="btn btn-danger" data-delete-user="'+u.id+'" data-username="'+escapeHtml(u.username)+'">Удалить</button></span>')+'</div>';
+  }).join("");
+  $("admin-user-list").querySelectorAll("[data-grant-days]").forEach(b=>b.onclick=async()=>{
+    const raw=prompt("Сколько дней добавить пользователю "+b.dataset.username+"?","30");if(raw===null)return;
+    const days=Number(raw);if(!Number.isInteger(days)||days<1||days>3650){alert("Укажи целое число от 1 до 3650.");return;}
+    b.disabled=true;try{await callAdmin("grant_user_days",{userId:b.dataset.grantDays,days});await loadAdmin();alert("Добавлено "+days+" дней пользователю "+b.dataset.username+".");}catch(err){alert(err.message)}finally{b.disabled=false}
+  });
   $("admin-user-list").querySelectorAll("[data-user-id]").forEach(b=>b.onclick=async()=>{try{await callAdmin("set_user_status",{userId:b.dataset.userId,status:b.dataset.status});await loadAdmin()}catch(e){alert(e.message)}});
   $("admin-user-list").querySelectorAll("[data-delete-user]").forEach(b=>b.onclick=async()=>{
     if(prompt('Для окончательного удаления аккаунта '+b.dataset.username+' введи DELETE')!=="DELETE")return;
