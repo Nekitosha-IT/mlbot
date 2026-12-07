@@ -1,0 +1,239 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.8";
+
+const SUPABASE_URL = "https://xrzincfczvqkntuanzjy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_05Xn88nPwm7XAudRpT8u2Q_60A5Hk8F";
+const API = SUPABASE_URL + "/functions/v1/telegram-auth";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+});
+const $ = id => document.getElementById(id);
+let session = null, profile = null, adminUsers = [];
+
+async function callApi(action, payload = {}, auth = false) {
+  const headers = { "Content-Type": "application/json", "apikey": SUPABASE_KEY };
+  if (auth && session?.access_token) headers.Authorization = "Bearer " + session.access_token;
+  const response = await fetch(API, { method:"POST", headers, body:JSON.stringify({ action, ...payload }) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok === false) throw new Error(result.error || "Ошибка сервера (" + response.status + ")");
+  return result;
+}
+function message(text, error = false) {
+  const node = $("auth-message");
+  node.textContent = text;
+  node.classList.remove("hidden","error");
+  if (error) node.classList.add("error");
+}
+function openAuth(mode = "login") {
+  $("auth-modal").classList.remove("hidden");
+  setMode(mode);
+}
+function setMode(mode) {
+  for (const [name,id] of [["login","login-form"],["register","register-form"],["reset","reset-form"]]) $(id).classList.toggle("hidden",name !== mode);
+  document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+  $("auth-title").textContent = ({login:"Вход в аккаунт",register:"Регистрация MLGameBot",reset:"Восстановление доступа"})[mode];
+  $("auth-message").classList.add("hidden");
+}
+function closeModals() {
+  $("auth-modal").classList.add("hidden");
+  $("account-modal").classList.add("hidden");
+}
+$("login-open").onclick = () => openAuth("login");
+$("register-open").onclick = () => openAuth("register");
+$("hero-register").onclick = () => openAuth("register");
+$("account-open").onclick = openAccount;
+$("modal-close").onclick = () => $("auth-modal").classList.add("hidden");
+$("account-close").onclick = () => $("account-modal").classList.add("hidden");
+$("auth-modal").onclick = e => { if (e.target === $("auth-modal")) $("auth-modal").classList.add("hidden"); };
+$("account-modal").onclick = e => { if (e.target === $("account-modal")) $("account-modal").classList.add("hidden"); };
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => setMode(b.dataset.mode));
+window.addEventListener("hashchange", () => {
+  const hash = location.hash.slice(1);
+  if (hash === "register" || hash === "login") openAuth(hash);
+  else if (hash === "news") document.getElementById("news").scrollIntoView({behavior:"smooth"});
+});
+
+$("login-form").onsubmit = async e => {
+  e.preventDefault();
+  const button = e.submitter; button.disabled = true;
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email:$("login-email").value.trim().toLowerCase(),
+      password:$("login-password").value
+    });
+    if (error) throw error;
+    session = data.session;
+    await loadSession();
+    $("auth-modal").classList.add("hidden");
+    await openAccount();
+  } catch(err) { message(err.message,true); }
+  finally { button.disabled = false; }
+};
+
+$("reg-send").onclick = async () => {
+  const email = $("reg-email").value.trim().toLowerCase();
+  const username = $("reg-username").value.trim().toLowerCase();
+  const password = $("reg-password").value;
+  if (!$("reg-email").checkValidity() || !/^[a-z0-9_.-]{3,32}$/.test(username) || password.length < 8 || password !== $("reg-confirm").value) {
+    message("Проверь email, логин и пароль. Пароли должны совпадать, минимум 8 символов.",true); return;
+  }
+  const b = $("reg-send"); b.disabled = true;
+  try {
+    const result = await callApi("beginSignup",{email,username});
+    $("reg-telegram-link").href = result.telegramUrl;
+    $("reg-telegram-link").textContent = "Открыть Telegram и нажать Start ↗";
+    $("reg-code-stage").classList.remove("hidden");
+    window.open(result.telegramUrl,"_blank","noopener");
+    message("Открылся Telegram. Нажми Start у бота, получи код и введи его здесь.");
+  } catch(err) { message(err.message,true); }
+  finally { b.disabled = false; }
+};
+$("register-form").onsubmit = async e => {
+  e.preventDefault();
+  const b = $("reg-complete"); b.disabled = true;
+  try {
+    const email = $("reg-email").value.trim().toLowerCase();
+    const username = $("reg-username").value.trim().toLowerCase();
+    const password = $("reg-password").value;
+    if (password !== $("reg-confirm").value) throw new Error("Пароли не совпадают.");
+    const result = await callApi("completeSignup",{email,username,code:$("reg-code").value.trim(),password});
+    const { data, error } = await supabase.auth.signInWithPassword({email,password});
+    if (error) throw error;
+    session = data.session;
+    await loadSession();
+    $("auth-modal").classList.add("hidden");
+    await openAccount();
+    history.replaceState(null,"",location.pathname + location.search);
+  } catch(err) { message(err.message,true); }
+  finally { b.disabled = false; }
+};
+
+$("reset-send").onclick = async () => {
+  const email = $("reset-email").value.trim().toLowerCase();
+  if (!$("reset-email").checkValidity()) { message("Введи корректный email.",true); return; }
+  const b = $("reset-send"); b.disabled = true;
+  try {
+    await callApi("requestPasswordReset",{email});
+    $("reset-code-stage").classList.remove("hidden");
+    message("Если аккаунт существует и Telegram привязан, код отправлен в бот. Он действует 10 минут.");
+  } catch(err) { message(err.message,true); }
+  finally { b.disabled = false; }
+};
+$("reset-form").onsubmit = async e => {
+  e.preventDefault();
+  const b = $("reset-complete"); b.disabled = true;
+  try {
+    const email = $("reset-email").value.trim().toLowerCase();
+    const password = $("reset-password").value;
+    if (password !== $("reset-confirm").value) throw new Error("Пароли не совпадают.");
+    await callApi("confirmPasswordReset",{email,code:$("reset-code").value.trim(),password});
+    const { data, error } = await supabase.auth.signInWithPassword({email,password});
+    if (error) throw error;
+    session = data.session;
+    await loadSession();
+    $("auth-modal").classList.add("hidden");
+    await openAccount();
+  } catch(err) { message(err.message,true); }
+  finally { b.disabled = false; }
+};
+
+async function loadSession() {
+  const { data } = await supabase.auth.getSession();
+  session = data.session;
+  if (!session) { profile = null; updateHeader(); return; }
+  const result = await callApi("account",{},true);
+  profile = result.user;
+  profile.telegramUsername = result.telegramUsername;
+  profile.telegramLinked = result.linked;
+  updateHeader();
+}
+function updateHeader() {
+  $("account-open").classList.toggle("hidden",!session);
+  $("login-open").classList.toggle("hidden",!!session);
+  $("register-open").classList.toggle("hidden",!!session);
+}
+async function openAccount() {
+  $("account-modal").classList.remove("hidden");
+  $("account-content").innerHTML = '<div class="skeleton"></div>';
+  $("admin-area").classList.add("hidden");
+  try {
+    await loadSession();
+    if (!profile) throw new Error("Войдите в аккаунт.");
+    $("account-content").innerHTML = '<div class="account-info">'+
+      info("Email",profile.email)+info("Логин",profile.username)+info("Статус",profile.status === "active" ? "Активен":"Заблокирован")+
+      info("Telegram",profile.telegramLinked ? "Привязан"+(profile.telegramUsername ? " (@"+escapeHtml(profile.telegramUsername)+")":"") : "Не привязан")+
+      info("Роль",profile.role === "owner" ? "Владелец":"Пользователь")+
+      info("Дата регистрации",new Date(profile.created_at).toLocaleDateString("ru-RU"))+
+      '</div><div class="account-actions"><button class="btn btn-outline" id="link-telegram">Привязать Telegram</button></div>';
+    $("link-telegram").onclick = async () => {
+      try {
+        const r=await callApi("createLink",{},true);
+        window.open(r.url,"_blank","noopener");
+        $("link-telegram").textContent="Открой Telegram и нажми Start";
+      } catch(err) { alert(err.message); }
+    };
+    if (profile.role === "owner") await loadAdmin();
+  } catch(err) {
+    $("account-content").textContent = err.message;
+  }
+}
+function info(label,value){return '<div class="info-box"><small>'+escapeHtml(label)+'</small><b>'+escapeHtml(value||"—")+'</b></div>'}
+function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadAdmin() {
+  $("admin-area").classList.remove("hidden");
+  const [stats,users] = await Promise.all([
+    callAdmin("stats"),callAdmin("users")
+  ]);
+  $("admin-stats").innerHTML='<div class="stats-line">Всего пользователей: '+stats.stats.users+' · Активных: '+stats.stats.active_users+' · Заблокированных: '+stats.stats.blocked_users+'</div>';
+  adminUsers=users.users||[];
+  $("admin-user-list").innerHTML=adminUsers.map(u=>'<div class="admin-user"><span>'+escapeHtml(u.username)+' · '+escapeHtml(u.email)+' · '+escapeHtml(u.status)+'</span>'+(u.role==="owner"?"":'<button class="btn btn-outline" data-user-id="'+u.id+'" data-status="'+(u.status==="blocked"?"active":"blocked")+'">'+(u.status==="blocked"?"Разблокировать":"Блокировать")+'</button>')+'</div>').join("");
+  $("admin-user-list").querySelectorAll("[data-user-id]").forEach(b=>b.onclick=async()=>{
+    try{await callAdmin("set_user_status",{userId:b.dataset.userId,status:b.dataset.status});await loadAdmin()}catch(e){alert(e.message)}
+  });
+  await refreshAdminNews();
+}
+async function callAdmin(action,payload={}) {
+  if(!session?.access_token) throw new Error("Сессия администратора отсутствует.");
+  const r=await fetch(SUPABASE_URL+"/functions/v1/admin-api",{
+    method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+session.access_token},
+    body:JSON.stringify({action,...payload})
+  });
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.ok===false) throw new Error(d.error||"Ошибка админки");
+  return d;
+}
+async function refreshAdminNews() {
+  const result=await callApi("adminNews",{},true);
+  $("admin-news").innerHTML=(result.news||[]).map(n=>'<div class="admin-news-item"><b>'+escapeHtml(n.title)+'</b> · '+(n.published?"Опубликовано":"Черновик")+' <button class="btn btn-outline" data-delete-news="'+n.id+'">Удалить</button></div>').join("");
+  $("admin-news").querySelectorAll("[data-delete-news]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Удалить новость?")) return;
+    await callApi("deleteNews",{id:b.dataset.deleteNews},true); await refreshAdminNews();
+  });
+}
+$("news-form").onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    await callApi("saveNews",{title:$("news-title").value.trim(),body:$("news-body").value.trim(),published:$("news-published").checked},true);
+    $("news-title").value="";$("news-body").value="";await refreshAdminNews();alert("Новость сохранена.");
+  }catch(err){alert(err.message)}
+};
+$("account-logout").onclick=async()=>{
+  await supabase.auth.signOut();session=null;profile=null;updateHeader();$("account-modal").classList.add("hidden");
+};
+
+async function loadNews() {
+  try {
+    const result=await callApi("getNews");
+    const list=result.news||[];
+    $("news-list").innerHTML=list.length?list.map(n=>'<article class="news-card"><div class="news-date">'+new Date(n.published_at||Date.now()).toLocaleDateString("ru-RU")+'</div><h3>'+escapeHtml(n.title)+'</h3><p>'+escapeHtml(n.body)+'</p></article>').join(""):'<article class="news-card"><h3>Новости скоро появятся</h3><p>Следи за обновлениями MLGameBot.</p></article>';
+  } catch {
+    $("news-list").innerHTML='<article class="news-card"><h3>Новости MLGameBot</h3><p>Лента проекта подключается. Скоро здесь появятся новости и обновления.</p></article>';
+  }
+}
+async function boot() {
+  await loadNews();
+  try { await loadSession(); } catch { await supabase.auth.signOut();session=null;profile=null;updateHeader(); }
+  const hash=location.hash.slice(1);
+  if(hash==="register"||hash==="login") openAuth(hash);
+}
+supabase.auth.onAuthStateChange((_event,newSession)=>{session=newSession;updateHeader()});
+boot();
