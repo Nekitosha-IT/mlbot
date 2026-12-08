@@ -62,6 +62,10 @@ $("login-open").onclick = () => openAuth("login");
 $("register-open").onclick = () => openAuth("register");
 $("hero-register").onclick = () => openAuth("register");
 $("account-open").onclick = openAccount;
+$("maintenance-open").onclick = async () => {
+  await openAccount();
+  $("maintenance-admin-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
 $("modal-close").onclick = () => $("auth-modal").classList.add("hidden");
 $("owner-setup-open").onclick=()=>setMode("ownerSetup");
 
@@ -177,6 +181,7 @@ function updateHeader() {
   $("account-open").classList.toggle("hidden",!session);
   $("login-open").classList.toggle("hidden",!!session);
   $("register-open").classList.toggle("hidden",!!session);
+  $("maintenance-open").classList.toggle("hidden",!(session && profile?.role === "owner"));
 }
 async function openAccount() {
   $("account-modal").classList.remove("hidden");
@@ -262,26 +267,41 @@ async function loadMaintenanceAdmin() {
   $("maintenance-enabled").checked = value.enabled === true;
   $("maintenance-message").value = value.message || "Сейчас проводятся технические работы. Пожалуйста, попробуйте позже.";
   $("maintenance-until").value = value.until || "";
-  $("maintenance-status").textContent = value.enabled ? "Технические работы включены." : "Обычный режим: вход разрешён.";
+  $("maintenance-status").textContent = value.enabled ? "Сейчас включён режим технических работ." : "Обычный режим: вход разрешён.";
+  $("maintenance-toggle-state").textContent = value.enabled ? "Включено" : "Выключено";
 }
-$("maintenance-form").onsubmit = async event => {
-  event.preventDefault();
-  const button = event.submitter;
-  if (button) button.disabled = true;
+async function saveMaintenanceSettings() {
+  const toggle = $("maintenance-enabled");
+  const status = $("maintenance-status");
+  const state = $("maintenance-toggle-state");
+  toggle.disabled = true;
   try {
     const result = await callAdmin("maintenance_set", {
-      enabled: $("maintenance-enabled").checked,
+      enabled: toggle.checked,
       message: $("maintenance-message").value,
       until: $("maintenance-until").value
     });
     maintenanceState = result.maintenance;
     applyMaintenanceNotice();
-    $("maintenance-status").textContent = result.maintenance.enabled
-      ? "Технические работы включены. Вход пользователей закрыт."
-      : "Доступ пользователей восстановлен.";
+    state.textContent = result.maintenance.enabled ? "Включено" : "Выключено";
+    status.textContent = result.maintenance.enabled
+      ? "Технические работы включены. Новые входы и лицензирование пользователей закрыты."
+      : "Технические работы выключены. Доступ пользователей восстановлен.";
+    status.classList.remove("error");
+    return true;
   } catch (error) {
-    $("maintenance-status").textContent = error.message;
-  } finally { if (button) button.disabled = false; }
+    status.textContent = "Не удалось сохранить: " + error.message;
+    status.classList.add("error");
+    return false;
+  } finally { toggle.disabled = false; }
+}
+$("maintenance-enabled").addEventListener("change", saveMaintenanceSettings);
+$("maintenance-form").onsubmit = async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  await saveMaintenanceSettings();
+  if (button) button.disabled = false;
 };
 
 async function loadAdmin() {
