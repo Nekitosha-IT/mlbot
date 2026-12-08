@@ -401,3 +401,4 @@ async function boot() {
 supabase.auth.onAuthStateChange((_event,newSession)=>{session=newSession;updateHeader();if(!newSession){profile=null;applyMaintenanceNotice()}});
 boot();
 setInterval(async()=>{await refreshMaintenanceStatus();if(maintenanceState.enabled&&profile&&profile.role!=="owner"){await supabase.auth.signOut();session=null;profile=null;updateHeader();applyMaintenanceNotice()}},30000);
+setInterval(async()=>{await refreshMaintenanceStatus();if(maintenanceState.enabled&&profile&&profile.role!=="owner"){await supabase.auth.signOut();session=null;profile=null;updateHeader();applyMaintenanceNotice()}},30000);
