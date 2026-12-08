@@ -363,8 +363,9 @@ async function boot() {
       localStorage.setItem("mlgamebot_bot_webhook_ready","1");
     }
   } catch {}
+  await refreshMaintenanceStatus();
   await loadNews();
-  try { await loadSession(); } catch { await supabase.auth.signOut();session=null;profile=null;updateHeader(); }
+  try { await loadSession(); } catch { await supabase.auth.signOut();session=null;profile=null;updateHeader();applyMaintenanceNotice(); }
   const hash=location.hash.slice(1);
   if(hash==="register"||hash==="login") openAuth(hash);
 }
