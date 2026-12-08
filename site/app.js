@@ -7,7 +7,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const $ = id => document.getElementById(id);
-let session = null, profile = null, adminUsers = [];
+let session = null, profile = null, adminUsers = [], maintenanceState = { enabled: false, message: "", until: "" };
 
 async function callLicenseApi() {
   if (!session?.access_token) throw new Error("Сессия отсутствует.");
@@ -23,6 +23,20 @@ async function callApi(action, payload = {}, auth = false) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.ok === false) throw new Error(result.error || "Ошибка сервера (" + response.status + ")");
   return result;
+}
+function applyMaintenanceNotice() {
+  const node = $("maintenance-banner");
+  if (!node) return;
+  const active = maintenanceState.enabled && profile?.role !== "owner";
+  node.classList.toggle("hidden", !active);
+  if (active) node.textContent = "🔧 ТЕХНИЧЕСКИЕ РАБОТЫ — " + maintenanceState.message + (maintenanceState.until ? " Ориентировочное окончание: " + maintenanceState.until : "");
+}
+async function refreshMaintenanceStatus() {
+  try {
+    const result = await callApi("maintenanceStatus");
+    maintenanceState = result.maintenance || maintenanceState;
+    applyMaintenanceNotice();
+  } catch {}
 }
 function message(text, error = false) {
   const node = $("auth-message");
@@ -354,5 +368,5 @@ async function boot() {
   const hash=location.hash.slice(1);
   if(hash==="register"||hash==="login") openAuth(hash);
 }
-supabase.auth.onAuthStateChange((_event,newSession)=>{session=newSession;updateHeader()});
+supabase.auth.onAuthStateChange((_event,newSession)=>{session=newSession;updateHeader();if(!newSession){profile=null;applyMaintenanceNotice()}});
 boot();
