@@ -306,6 +306,12 @@ $("maintenance-form").onsubmit = async event => {
 
 async function loadAdmin() {
   $("admin-area").classList.remove("hidden");
+  try {
+    await loadMaintenanceAdmin();
+  } catch (error) {
+    $("maintenance-status").textContent = "Не удалось загрузить состояние переключателя: " + error.message;
+    $("maintenance-status").classList.add("error");
+  }
   const [stats,users] = await Promise.all([
     callAdmin("stats"),callAdmin("users")
   ]);
@@ -328,7 +334,6 @@ async function loadAdmin() {
   });
   await refreshAdminNews();
   await refreshAdminLicenses();
-  await loadMaintenanceAdmin();
 }
 async function callAdmin(action,payload={}) {
   if(!session?.access_token) throw new Error("Сессия администратора отсутствует.");
