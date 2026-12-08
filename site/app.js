@@ -251,6 +251,34 @@ async function openAccount() {
 }
 function info(label,value){return '<div class="info-box"><small>'+escapeHtml(label)+'</small><b>'+escapeHtml(value||"—")+'</b></div>'}
 function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function loadMaintenanceAdmin() {
+  const result = await callAdmin("maintenance_get");
+  const value = result.maintenance || {};
+  $("maintenance-enabled").checked = value.enabled === true;
+  $("maintenance-message").value = value.message || "Сейчас проводятся технические работы. Пожалуйста, попробуйте позже.";
+  $("maintenance-until").value = value.until || "";
+  $("maintenance-status").textContent = value.enabled ? "Технические работы включены." : "Обычный режим: вход разрешён.";
+}
+$("maintenance-form").onsubmit = async event => {
+  event.preventDefault();
+  const button = event.submitter;
+  if (button) button.disabled = true;
+  try {
+    const result = await callAdmin("maintenance_set", {
+      enabled: $("maintenance-enabled").checked,
+      message: $("maintenance-message").value,
+      until: $("maintenance-until").value
+    });
+    maintenanceState = result.maintenance;
+    applyMaintenanceNotice();
+    $("maintenance-status").textContent = result.maintenance.enabled
+      ? "Технические работы включены. Вход пользователей закрыт."
+      : "Доступ пользователей восстановлен.";
+  } catch (error) {
+    $("maintenance-status").textContent = error.message;
+  } finally { if (button) button.disabled = false; }
+};
+
 async function loadAdmin() {
   $("admin-area").classList.remove("hidden");
   const [stats,users] = await Promise.all([
@@ -275,6 +303,7 @@ async function loadAdmin() {
   });
   await refreshAdminNews();
   await refreshAdminLicenses();
+  await loadMaintenanceAdmin();
 }
 async function callAdmin(action,payload={}) {
   if(!session?.access_token) throw new Error("Сессия администратора отсутствует.");
@@ -371,3 +400,4 @@ async function boot() {
 }
 supabase.auth.onAuthStateChange((_event,newSession)=>{session=newSession;updateHeader();if(!newSession){profile=null;applyMaintenanceNotice()}});
 boot();
+setInterval(async()=>{await refreshMaintenanceStatus();if(maintenanceState.enabled&&profile&&profile.role!=="owner"){await supabase.auth.signOut();session=null;profile=null;updateHeader();applyMaintenanceNotice()}},30000);
