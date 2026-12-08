@@ -35,6 +35,10 @@ This one-time action must be done by the repository owner: GitHub's default GITH
 
 The Worker API uses the free Cloudflare Workers and D1 tiers, within their quotas. Check current Cloudflare quotas as usage grows.
 
+## Maintenance mode (site + Windows Agent)
+
+The admin maintenance switch is available to the account whose email exactly matches `ADMIN_EMAIL` in `worker/wrangler.toml`. Set that value to the owner email before deploying the Worker. The owner can log in and change the message/estimated end time in the AutoFarm site; all other users are denied login and existing API sessions are blocked while maintenance is enabled. Windows Agent heartbeat/config/pair requests are also blocked. The public login screen shows the maintenance notice. The D1 table is created by applying `worker/schema.sql`; rerun `SETUP-CLOUDFLARE.bat` (or apply the schema with Wrangler and deploy the Worker) to update an existing installation.
+
 ## Run the Windows Agent
 1. Install Python 3.11+.
 2. Run agent/run-agent.bat.
