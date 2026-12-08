@@ -7,3 +7,6 @@
 .text-link{display:inline-block;background:none;border:0;color:#86b8ff;text-decoration:underline;font-size:11px;padding:0;margin:10px auto 0;cursor:pointer}
 
 .admin-user-actions{display:flex;gap:8px;flex-wrap:wrap}.btn-danger{background:#6e2731;color:#fff;border:1px solid #a94755}.admin-license{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.license-generated{margin:14px 0;padding:14px;border:1px solid rgba(120,190,160,.35);border-radius:12px;background:rgba(35,95,72,.16)}.license-generated pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}.admin-tools{margin-top:18px}
+
+.maintenance-banner{position:sticky;top:0;z-index:1000;padding:16px 22px;text-align:center;background:#3a2c16;color:#ffe1a6;border-bottom:1px solid #9b7434;font-weight:700;line-height:1.5}
+.maintenance-banner.hidden{display:none}
