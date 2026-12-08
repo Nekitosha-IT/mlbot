@@ -12,3 +12,5 @@ CREATE INDEX IF NOT EXISTS idx_agents_owner ON agents(user_id);
 CREATE TABLE IF NOT EXISTS pair_codes(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,code_hash TEXT NOT NULL UNIQUE,expires_at TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS activity(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,type TEXT NOT NULL,message TEXT NOT NULL,created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_activity_owner ON activity(user_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS system_settings(key TEXT PRIMARY KEY,value_json TEXT NOT NULL DEFAULT '{}',updated_at TEXT NOT NULL);
