@@ -164,7 +164,12 @@ async function loadSession() {
   if (!session) { profile = null; updateHeader(); return; }
   const result = await callApi("account",{},true);
   profile = result.user;
+  if (maintenanceState.enabled && profile.role !== "owner") {
+    await supabase.auth.signOut(); session = null; profile = null; updateHeader(); applyMaintenanceNotice();
+    throw new Error("🔧 Технические работы. " + maintenanceState.message + (maintenanceState.until ? " Окончание: " + maintenanceState.until : ""));
+  }
   profile.telegramUsername = result.telegramUsername;
+  applyMaintenanceNotice();
   profile.telegramLinked = result.linked;
   updateHeader();
 }
@@ -400,5 +405,4 @@ async function boot() {
 }
 supabase.auth.onAuthStateChange((_event,newSession)=>{session=newSession;updateHeader();if(!newSession){profile=null;applyMaintenanceNotice()}});
 boot();
-setInterval(async()=>{await refreshMaintenanceStatus();if(maintenanceState.enabled&&profile&&profile.role!=="owner"){await supabase.auth.signOut();session=null;profile=null;updateHeader();applyMaintenanceNotice()}},30000);
 setInterval(async()=>{await refreshMaintenanceStatus();if(maintenanceState.enabled&&profile&&profile.role!=="owner"){await supabase.auth.signOut();session=null;profile=null;updateHeader();applyMaintenanceNotice()}},30000);
