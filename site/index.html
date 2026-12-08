@@ -171,6 +171,17 @@
     <div id="account-content"><div class="skeleton"></div></div>
     <div id="admin-area" class="hidden">
       <div class="admin-divider"></div><div class="eyebrow">ADMINISTRATION</div><h3>Управление сайтом</h3>
+      <section class="feature-card maintenance-admin">
+        <h3>Технические работы</h3>
+        <p class="form-note">Закрывает авторизацию сайта и вход в Windows-клиент для обычных пользователей. Владелец сохраняет доступ.</p>
+        <form id="maintenance-form" class="auth-form">
+          <label class="check-label"><input id="maintenance-enabled" type="checkbox"> Включить технические работы</label>
+          <label>Уведомление пользователям<textarea id="maintenance-message" rows="3" maxlength="500">Сейчас проводятся технические работы. Пожалуйста, попробуйте позже.</textarea></label>
+          <label>Ориентировочное окончание<input id="maintenance-until" type="text" maxlength="80" placeholder="Например: сегодня в 18:00"></label>
+          <button class="btn btn-primary btn-full" type="submit">Сохранить режим доступа</button>
+          <div id="maintenance-status" class="message" role="status" aria-live="polite"></div>
+        </form>
+      </section>
       <form id="news-form" class="auth-form">
         <label>Заголовок новости<input id="news-title" maxlength="120" required></label>
         <label>Текст новости<textarea id="news-body" maxlength="5000" rows="4" required></textarea></label>
